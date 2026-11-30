@@ -9,7 +9,18 @@ use serde::Serialize;
 use serde_json::Value;
 use swiftdl_engine::Client;
 
-const LATEST: &str = "https://api.github.com/repos/harshsinghsv/swiftdl/releases/latest";
+/// Where the builds of this fork are published. Pointed at this repository
+/// rather than upstream's, or a Chinese build would offer to replace itself
+/// with the English one.
+const REPO: &str = "hy916/swiftdl";
+
+fn latest_api() -> String {
+    format!("https://api.github.com/repos/{REPO}/releases/latest")
+}
+
+fn releases_page() -> String {
+    format!("https://github.com/{REPO}/releases/latest")
+}
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -58,7 +69,7 @@ fn pick_windows(names: &[(String, String)], arm: bool) -> Option<String> {
 /// The latest release, if it is newer than this build.
 pub async fn check(client: &Client) -> Result<Option<Update>> {
     let body = client
-        .get(LATEST)
+        .get(latest_api())
         .header("User-Agent", "SwiftDL")
         .header("Accept", "application/vnd.github+json")
         .send()
@@ -79,7 +90,7 @@ pub async fn check(client: &Client) -> Result<Option<Update>> {
         .collect();
     Ok(Some(Update {
         version: tag.trim_start_matches('v').to_string(),
-        page: rel["html_url"].as_str().unwrap_or("https://github.com/harshsinghsv/swiftdl/releases/latest").to_string(),
+        page: rel["html_url"].as_str().map(str::to_string).unwrap_or_else(releases_page),
         asset: pick_asset(&assets),
     }))
 }
@@ -89,7 +100,7 @@ pub async fn check(client: &Client) -> Result<Option<Update>> {
 /// the user's shortcuts, and `/R` starts SwiftDL again afterwards.
 #[cfg(windows)]
 pub async fn run_installer(client: &Client, url: &str) -> Result<()> {
-    if !url.starts_with("https://github.com/harshsinghsv/swiftdl/releases/download/") {
+    if !url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) {
         bail!("refusing to install from {url}");
     }
     let bytes = client.get(url).header("User-Agent", "SwiftDL").send().await?.error_for_status()?.bytes().await?;

@@ -85,3 +85,38 @@ git rebase --continue
 - **浏览器扩展**（`extension/`）：保持上游原样。
 - **手机网页遥控**（`app/src-tauri/src/remote.html`）：保持原样。
 - **README 与文档**：仍是上游的英文原文。
+
+## 发版（出安装包）
+
+仓库自带的 `.github/workflows/release.yml` 在推 `v*` 标签时，会用 GitHub 的机器
+（Windows / macOS / Linux 各一台）构建全平台安装包，挂到一个**草稿** Release 上，
+说明文字从 `CHANGELOG.md` 取。不需要本地有 Rust 工具链。
+
+```bash
+# 1. 版本号改三处并保持一致：
+#    Cargo.toml 的 workspace.package.version
+#    app/src-tauri/tauri.conf.json 的 version
+#    Cargo.lock 里 swiftdl-app / swiftdl-engine 两条
+#    再给 CHANGELOG.md 加一节 "## [x.y.z] - 日期"，Release 说明就是这一节
+# 2. 提交后打标签，标签名与版本号一致
+git tag v0.6.101
+git push origin main --tags
+```
+
+推完去仓库的 Actions 页面看，约二三十分钟出全平台包。构建完成是**草稿**状态，
+要在 Releases 页面点 "Publish release" 才对外可见、才会被应用里的自动更新查到。
+
+**版本号只用纯数字**，例如 `0.6.100`，不要写成 `0.6.0-zh.1`。
+`update.rs` 里的版本比较是按数字段逐个比的，带字母的会被截断，
+结果就是永远不提示更新。给中文版留 `+100` 的补丁号，也不会和上游将来的
+`0.6.1` 撞标签名。
+
+产物与上游一致：
+
+| 平台 | 文件 |
+| --- | --- |
+| Windows x64 / ARM64 | `SwiftDL_*_x64-setup.exe`、`SwiftDL_*_x64_en-US.msi`（免管理员权限） |
+| macOS（通用二进制） | `SwiftDL_*_universal.dmg` |
+| Linux | `.AppImage`、`.deb`、`.rpm` |
+| 浏览器扩展 | `swiftdl-extension.zip`、`swiftdl-firefox.xpi` |
+
