@@ -65,6 +65,9 @@ pub struct Settings {
     pub close_to_tray: bool,
     /// "system", "light" or "dark".
     pub theme: String,
+    /// The interface language: "system" follows the system's, or "en" / "zh".
+    /// The tray menu and notifications follow it too.
+    pub language: String,
     /// After a torrent finishes: "stop", a share ratio such as "1" or "2",
     /// or "forever".
     pub seed_until: String,
@@ -126,6 +129,7 @@ impl Default for Settings {
             show_progress_window: true,
             close_to_tray: true,
             theme: "system".into(),
+            language: "system".into(),
             seed_until: "stop".into(),
             when_done: "nothing".into(),
             start_at: 0,

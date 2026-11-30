@@ -835,7 +835,7 @@ impl DownloadManager {
         }
         if let Some(name) = notify {
             use tauri_plugin_notification::NotificationExt;
-            let _ = self.app.notification().builder().title("Download complete").body(name).show();
+            let _ = self.app.notification().builder().title(crate::i18n::t("Download complete", "下载完成")).body(name).show();
         }
         if let Some(path) = unpack {
             let app = self.app.clone();
@@ -845,11 +845,12 @@ impl DownloadManager {
                 match crate::extract::unpack(&path) {
                     Ok(dir) => {
                         crate::log::line(&format!("unpacked {name} into {}", dir.display()));
-                        let _ = app.notification().builder().title("Unpacked").body(format!("{name} is in {}", dir.display())).show();
+                        let body = format!("{name} {} {}", crate::i18n::t("is in", "已解压到"), dir.display());
+                        let _ = app.notification().builder().title(crate::i18n::t("Unpacked", "已解压")).body(body).show();
                     }
                     Err(e) => {
                         crate::log::line(&format!("couldn't unpack {name}: {e:#}"));
-                        let _ = app.notification().builder().title("Couldn't unpack").body(format!("{name}: {e}")).show();
+                        let _ = app.notification().builder().title(crate::i18n::t("Couldn't unpack", "解压失败")).body(format!("{name}: {e}")).show();
                     }
                 }
             });
@@ -943,7 +944,9 @@ impl DownloadManager {
         }
         crate::log::line(&format!("continued {name} with a new link"));
         use tauri_plugin_notification::NotificationExt;
-        let _ = self.app.notification().builder().title("Continuing with the new link").body(format!("{name} picks up where it stopped.")).show();
+        let title = crate::i18n::t("Continuing with the new link", "已用新链接继续");
+        let body = format!("{name} {}", crate::i18n::t("picks up where it stopped.", "从断点继续下载。"));
+        let _ = self.app.notification().builder().title(title).body(body).show();
         true
     }
 
@@ -979,8 +982,12 @@ impl DownloadManager {
             self.app.exit(0);
             return;
         }
-        let body = if kind == "sleep" { "Going to sleep in a few seconds." } else { "Shutting down in 60 seconds. To cancel, run: shutdown /a" };
-        let _ = self.app.notification().builder().title("Downloads finished").body(body).show();
+        let body = if kind == "sleep" {
+            crate::i18n::t("Going to sleep in a few seconds.", "几秒后进入睡眠。")
+        } else {
+            crate::i18n::t("Shutting down in 60 seconds. To cancel, run: shutdown /a", "60 秒后关机。要取消，请运行：shutdown /a")
+        };
+        let _ = self.app.notification().builder().title(crate::i18n::t("Downloads finished", "下载全部完成")).body(body).show();
         let kind = kind.to_string();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(5));

@@ -21,6 +21,7 @@ mod metalink;
 mod stream;
 mod update;
 mod windows;
+mod i18n;
 
 use manager::DownloadManager;
 use std::sync::Arc;
@@ -46,11 +47,25 @@ pub fn main_zoom(app: &AppHandle, percent: u32) {
 
 /// SwiftDL lives in the tray like IDM: closing the main window keeps
 /// downloads (and browser integration) running.
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let open = MenuItem::with_id(app, "open", i18n::t("Open SwiftDL", "打开 SwiftDL"), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", i18n::t("Quit SwiftDL", "退出 SwiftDL"), true, None::<&str>)?;
+    let nolimit = tauri::menu::CheckMenuItem::with_id(app, "nolimit", i18n::t("Ignore speed limit", "忽略速度限制"), true, false, None::<&str>)?;
+    Menu::with_items(app, &[&open, &nolimit, &PredefinedMenuItem::separator(app)?, &quit])
+}
+
+/// Rewrites the tray menu in the current language, after the interface
+/// settles on one.
+pub fn refresh_tray(app: &AppHandle) {
+    if let Some(tray) = app.tray_by_id("main") {
+        if let Ok(menu) = tray_menu(app) {
+            let _ = tray.set_menu(Some(menu));
+        }
+    }
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open SwiftDL", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit SwiftDL", true, None::<&str>)?;
-    let nolimit = tauri::menu::CheckMenuItem::with_id(app, "nolimit", "Ignore speed limit", true, false, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &nolimit, &PredefinedMenuItem::separator(app)?, &quit])?;
+    let menu = tray_menu(app)?;
     let mut tray = TrayIconBuilder::with_id("main").tooltip("SwiftDL").menu(&menu).show_menu_on_left_click(false);
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
@@ -120,6 +135,10 @@ fn main() {
                 crate::log::line(&format!("could not offer the browser extension: {e:#}"));
             }
             app.manage(mgr.clone());
+            // The tray is built before the interface loads, so it starts in
+            // the saved language; the interface corrects it if it resolved a
+            // different one ("system").
+            i18n::set(i18n::from_setting(&mgr.settings().language));
             if let Some(main) = app.get_webview_window("main") {
                 windows::polish(&main);
             }
@@ -175,6 +194,7 @@ fn main() {
             commands::open_file,
             commands::open_folder,
             commands::set_settings,
+            commands::set_ui_language,
             commands::open_url,
             commands::extension_dir,
             commands::open_extension_folder,
