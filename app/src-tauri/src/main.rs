@@ -106,14 +106,23 @@ fn main() {
     tauri::Builder::default()
         // Must be first: a second launch (e.g. from the extension) hands its
         // args to this window and exits.
+        //
+        // The plugin calls this on a tokio worker thread. Doing the work there
+        // meant a lock held on the worker and a lock wanted by the main thread
+        // (which was busy handing the new window its page) waited on each other:
+        // macOS wrote hang reports of the app being deadlocked for over an
+        // hour. Handing the work to the main thread removes that crossing.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if let Some(inc) = native_host::parse_prepare_arg(&args) {
-                app.state::<Arc<DownloadManager>>().prepare(&inc);
-            } else if let Some(inc) = native_host::parse_add_arg(&args).or_else(|| torrent::parse_open_arg(&args)) {
-                app.state::<Arc<DownloadManager>>().incoming(inc);
-            } else if !args.iter().any(|a| a == "--background") {
-                show_main_window(app);
-            }
+            let (app, args) = (app.clone(), args);
+            let _ = app.clone().run_on_main_thread(move || {
+                if let Some(inc) = native_host::parse_prepare_arg(&args) {
+                    app.state::<Arc<DownloadManager>>().prepare(&inc);
+                } else if let Some(inc) = native_host::parse_add_arg(&args).or_else(|| torrent::parse_open_arg(&args)) {
+                    app.state::<Arc<DownloadManager>>().incoming(inc);
+                } else if !args.iter().any(|a| a == "--background") {
+                    show_main_window(&app);
+                }
+            });
         }))
         // Started by the computer with --background: stay in the tray.
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--background"])))

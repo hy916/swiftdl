@@ -1,0 +1,67 @@
+{
+  "appName": {
+    "message": "SwiftDL 下载集成",
+    "description": "工具栏和 chrome://extensions 里显示的扩展名"
+  },
+  "appDesc": {
+    "message": "把浏览器下载交给 SwiftDL，速度更快、支持断点续传；在视频上额外提供下载按钮。",
+    "description": "chrome://extensions 里显示的扩展说明"
+  },
+
+  "checking": { "message": "检查中" },
+  "openApp": { "message": "打开 SwiftDL" },
+  "onThisPage": { "message": "本页可下载" },
+  "catchDownloads": { "message": "接管浏览器下载" },
+  "onSitePre": { "message": "在" },
+  "onSitePost": { "message": "上" },
+  "skipUnder": { "message": "跳过小于" },
+  "off": { "message": "不限制" },
+  "altPre": { "message": "按住" },
+  "altPost": { "message": "再点击链接，则交给浏览器自己下载" },
+
+  "cantReach": { "message": "连不上 SwiftDL" },
+  "whyDefault": {
+    "message": "先打开一次 SwiftDL。如果它已经在运行，请重启浏览器。"
+  },
+  "downloadApp": { "message": "下载 SwiftDL" },
+  "portSummary": { "message": "改用端口连接" },
+  "portHelp": {
+    "message": "在 SwiftDL 里打开「设置」，开启「远程控制」并复制密钥。SwiftDL 需要保持运行。"
+  },
+  "portPlaceholder": { "message": "端口（6800）" },
+  "secretPlaceholder": { "message": "密钥" },
+  "saveAndTest": { "message": "保存并测试" },
+
+  "connected": { "message": "已连接" },
+  "notConnected": { "message": "未连接" },
+  "connectedPort": { "message": "已连接（端口）" },
+  "noHelper": {
+    "message": "浏览器找不到 SwiftDL 的本机助手。请用安装包安装 SwiftDL（不是只拷一个可执行文件），打开一次后重新加载本扩展。"
+  },
+  "browserSaid": { "message": "浏览器返回：$1" },
+
+  "audio": { "message": "音频" },
+  "video": { "message": "视频" },
+  "stream": { "message": "流媒体" },
+  "chooseQuality": { "message": "在 SwiftDL 里选择清晰度" },
+  "thisVideo": { "message": "此视频" },
+  "downloadWith": { "message": "用 SwiftDL 下载" },
+
+  "downloadVideo": { "message": "下载视频" },
+  "videoAudioOnPage": { "message": "本页的视频和音频" },
+  "lookingFiles": { "message": "正在查找可下载的文件…" },
+  "readingQualities": { "message": "正在读取清晰度…" },
+  "sending": { "message": "正在发送…" },
+  "sent": { "message": "已发送" },
+  "noFileYet": {
+    "message": "还没找到可下载的文件。先播放一会儿视频再试。"
+  },
+  "errReload": {
+    "message": "SwiftDL 扩展刚刚更新过。请刷新本页后重试。"
+  },
+  "errNotSetup": {
+    "message": "这个浏览器里还没配置好 SwiftDL。先打开一次 SwiftDL 应用，然后再试。"
+  },
+  "errCouldNotTake": { "message": "SwiftDL 没能接收这个下载：$1。" },
+  "noAnswer": { "message": "应用没有回应" }
+}
