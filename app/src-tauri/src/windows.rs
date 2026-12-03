@@ -51,11 +51,20 @@ fn bring_to_front(w: &WebviewWindow) {
             return;
         }
     }
-    let w = w.clone();
+    // Drop the "always on top" flag a moment later: the window has come
+    // forward, and from then on behaves like any other. The waiting happens on
+    // a worker, but the window is only ever touched on the main thread —
+    // calling into it from a worker while the main thread was busy handing the
+    // new page its files deadlocked the two (AppKit wanted the main thread, the
+    // main thread wanted a lock the worker held), and macOS wrote hang reports
+    // of the app being stuck well past an hour.
+    let (app, w) = (w.app_handle().clone(), w.clone());
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(600));
-        let _ = w.set_focus();
-        let _ = w.set_always_on_top(false);
+        let _ = app.run_on_main_thread(move || {
+            let _ = w.set_focus();
+            let _ = w.set_always_on_top(false);
+        });
     });
 }
 

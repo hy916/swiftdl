@@ -261,6 +261,13 @@ impl DownloadManager {
     pub fn add(self: &Arc<Self>, req: AddRequest) -> u64 {
         let filename = req.filename.trim().to_string();
         let path = swiftdl_engine::resolve_dest(&req.dir, &filename);
+        // Read the category before taking the lock: `category()` reads the
+        // settings, which means locking `inner` again. A `std::sync::Mutex`
+        // is not re-entrant, so doing it inside the guard hung the thread for
+        // good — clicking "Download" in the New download window (or adding a
+        // link in the main window) froze the whole app, and macOS wrote hang
+        // reports of the main thread deadlocked against itself.
+        let category = self.category(&filename);
         let id = {
             let mut g = self.inner.lock().unwrap();
             let id = g.next_id;
@@ -269,7 +276,7 @@ impl DownloadManager {
                 id,
                 url: req.url,
                 filename: path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(filename.clone()),
-                category: self.category(&filename),
+                category,
                 path,
                 size: req.size,
                 downloaded: 0,
@@ -644,16 +651,23 @@ impl DownloadManager {
     /// download, unless the user turned that off.
     fn open_progress_windows(&self, ids: &[u64]) {
         use tauri::Manager as _;
+        // Ask the webview layer before taking the lock, never inside it: those
+        // calls reach into tauri's own registries, and holding `inner` while
+        // doing so can cross a lock the main thread already holds.
+        let (show, known): (bool, Vec<(u64, Option<String>)>) = {
+            let g = self.inner.lock().unwrap();
+            (g.settings.show_progress_window, ids.iter().copied().map(|id| (id, g.windows.get(&id).cloned())).collect())
+        };
+        if !show {
+            return;
+        }
+        let missing: Vec<u64> = known
+            .into_iter()
+            .filter(|(_, label)| label.as_deref().is_none_or(|label| self.app.get_webview_window(label).is_none()))
+            .map(|(id, _)| id)
+            .collect();
         let to_open: Vec<(u64, String)> = {
             let mut g = self.inner.lock().unwrap();
-            if !g.settings.show_progress_window {
-                return;
-            }
-            let missing: Vec<u64> = ids
-                .iter()
-                .copied()
-                .filter(|id| g.windows.get(id).is_none_or(|label| self.app.get_webview_window(label).is_none()))
-                .collect();
             missing
                 .into_iter()
                 .map(|id| {
