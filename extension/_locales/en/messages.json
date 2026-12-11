@@ -1,0 +1,163 @@
+{
+  "appName": {
+    "message": "SwiftDL Integration",
+    "description": "Extension name shown in the toolbar and chrome://extensions"
+  },
+  "appDesc": {
+    "message": "Sends your downloads to SwiftDL for faster, resumable downloading, and adds a download button to videos.",
+    "description": "Extension description shown in chrome://extensions"
+  },
+  "checking": {
+    "message": "Checking"
+  },
+  "openApp": {
+    "message": "Open SwiftDL"
+  },
+  "onThisPage": {
+    "message": "On this page"
+  },
+  "catchDownloads": {
+    "message": "Catch downloads"
+  },
+  "onSitePre": {
+    "message": "On"
+  },
+  "onSitePost": {
+    "message": ""
+  },
+  "skipUnder": {
+    "message": "Skip files under"
+  },
+  "off": {
+    "message": "Off"
+  },
+  "altPre": {
+    "message": "Hold"
+  },
+  "altPost": {
+    "message": "while clicking to download in the browser"
+  },
+  "cantReach": {
+    "message": "Can't reach SwiftDL"
+  },
+  "whyDefault": {
+    "message": "Open the app once. If it's already open, restart the browser."
+  },
+  "downloadApp": {
+    "message": "Download SwiftDL"
+  },
+  "portSummary": {
+    "message": "Connect through a port instead"
+  },
+  "portHelp": {
+    "message": "In SwiftDL, open Settings, switch on Remote control and copy the secret. SwiftDL must be running."
+  },
+  "portPlaceholder": {
+    "message": "Port (6800)"
+  },
+  "secretPlaceholder": {
+    "message": "Secret"
+  },
+  "saveAndTest": {
+    "message": "Save and test"
+  },
+  "connected": {
+    "message": "Connected"
+  },
+  "notConnected": {
+    "message": "Not connected"
+  },
+  "connectedPort": {
+    "message": "Connected (port)"
+  },
+  "noHelper": {
+    "message": "This browser can't find SwiftDL's helper. Install SwiftDL with its installer (not just the .exe file), open it once, then reload this extension."
+  },
+  "browserSaid": {
+    "message": "The browser said: $1"
+  },
+  "audio": {
+    "message": "Audio"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "stream": {
+    "message": "Stream"
+  },
+  "chooseQuality": {
+    "message": "Choose the quality in SwiftDL"
+  },
+  "thisVideo": {
+    "message": "This video"
+  },
+  "downloadWith": {
+    "message": "Download with SwiftDL"
+  },
+  "downloadVideo": {
+    "message": "Download video"
+  },
+  "videoAudioOnPage": {
+    "message": "Video and audio on this page"
+  },
+  "lookingFiles": {
+    "message": "Looking for downloadable files…"
+  },
+  "readingQualities": {
+    "message": "Reading qualities…"
+  },
+  "sending": {
+    "message": "Sending…"
+  },
+  "sent": {
+    "message": "Sent"
+  },
+  "noFileYet": {
+    "message": "No downloadable file found yet. Play the video for a moment, then try again."
+  },
+  "errReload": {
+    "message": "SwiftDL's extension was updated. Reload this page and try again."
+  },
+  "errNotSetup": {
+    "message": "SwiftDL isn't set up in this browser yet. Open the SwiftDL app once, then try again."
+  },
+  "errCouldNotTake": {
+    "message": "SwiftDL couldn't take this download: $1."
+  },
+  "noAnswer": {
+    "message": "no answer from the app"
+  },
+  "checkConnection": {
+    "message": "Check connection"
+  },
+  "checkingEllipsis": {
+    "message": "Checking…"
+  },
+  "bgUnreachable": {
+    "message": "The extension could not reach its background service. Reload the extension and try again."
+  },
+  "checkResultPort": {
+    "message": "SwiftDL responded through the port. This does not test a download."
+  },
+  "checkResultHelper": {
+    "message": "The browser helper responded. A download handoff has not been tested."
+  },
+  "checkResultFailed": {
+    "message": "Connection failed. Follow the steps below and check again."
+  },
+  "handoffAccepted": {
+    "message": "Last browser download: accepted by SwiftDL through the port."
+  },
+  "handoffHelper": {
+    "message": "Last browser download: sent to the helper. Check SwiftDL to confirm it arrived."
+  },
+  "handoffBrowser": {
+    "message": "Last browser download: SwiftDL could not accept it, so the browser was asked to download it."
+  },
+  "handoffFailed": {
+    "message": "Last browser download: SwiftDL and the browser could not start it. Try the original link again."
+  },
+  "downloadWithDrag": {
+    "message": "Download with SwiftDL (drag to move)"
+  }
+}

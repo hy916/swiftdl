@@ -17,7 +17,18 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use swiftdl_engine::Client;
 
-const LATEST: &str = "https://api.github.com/repos/harshsinghsv/swiftdl/releases/latest";
+/// Where the builds of this fork are published. Pointed at this repository
+/// rather than upstream's, or a Chinese build would offer to replace itself
+/// with the English one.
+const REPO: &str = "hy916/swiftdl";
+
+fn latest_api() -> String {
+    format!("https://api.github.com/repos/{REPO}/releases/latest")
+}
+
+fn releases_page() -> String {
+    format!("https://github.com/{REPO}/releases/latest")
+}
 
 /// One release asset, as GitHub reports it. `digest` is like `sha256:...`
 /// and may be absent on older releases.
@@ -121,7 +132,7 @@ fn is_official_download(url: &str) -> bool {
         u.scheme() == "https"
             && u.host_str() == Some("github.com")
             && u.path()
-                .starts_with("/harshsinghsv/swiftdl/releases/download/")
+                .starts_with(&format!("/{REPO}/releases/download/"))
     })
 }
 
@@ -195,19 +206,17 @@ fn from_release(rel: &Value) -> Option<Update> {
         .flatten()
         .filter_map(parse_asset)
         .collect();
-    Some(to_update(
-        tag,
-        rel["html_url"]
-            .as_str()
-            .unwrap_or("https://github.com/harshsinghsv/swiftdl/releases/latest"),
-        pick_asset(&assets),
-    ))
+    let page = rel["html_url"]
+        .as_str()
+        .map(str::to_string)
+        .unwrap_or_else(releases_page);
+    Some(to_update(tag, &page, pick_asset(&assets)))
 }
 
 /// The latest release, if it is newer than this build.
 pub async fn check(client: &Client) -> Result<Option<Update>> {
     let body = client
-        .get(LATEST)
+        .get(latest_api())
         .header("User-Agent", "SwiftDL")
         .header("Accept", "application/vnd.github+json")
         .send()
@@ -550,20 +559,20 @@ mod tests {
 
     #[test]
     fn only_the_projects_own_releases_may_install() {
-        let good = "https://github.com/harshsinghsv/swiftdl/releases/download/v0.6.3/SwiftDL_0.6.3_x64-setup.exe";
+        let good = "https://github.com/hy916/swiftdl/releases/download/v0.6.3/SwiftDL_0.6.3_x64-setup.exe";
         assert!(is_official_download(good));
         // Wrong scheme, host or repo; not a URL at all.
         assert!(!is_official_download(
-            "http://github.com/harshsinghsv/swiftdl/releases/download/v0.6.3/x.exe"
+            "http://github.com/hy916/swiftdl/releases/download/v0.6.3/x.exe"
         ));
         assert!(!is_official_download(
-            "https://evil.com/github.com/harshsinghsv/swiftdl/releases/download/x.exe"
+            "https://evil.com/github.com/hy916/swiftdl/releases/download/x.exe"
         ));
         assert!(!is_official_download(
             "https://github.com/other/swiftdl/releases/download/x.exe"
         ));
         assert!(!is_official_download(
-            "https://github.com/harshsinghsv/swiftdl/releases/asset/x.exe"
+            "https://github.com/hy916/swiftdl/releases/asset/x.exe"
         ));
         assert!(!is_official_download("not a url"));
     }
@@ -573,13 +582,13 @@ mod tests {
         let hex = "ab".repeat(32);
         let asset = Asset {
             name: "SwiftDL_0.6.3_x64-setup.exe".into(),
-            url: "https://github.com/harshsinghsv/swiftdl/releases/download/v0.6.3/SwiftDL_0.6.3_x64-setup.exe".into(),
+            url: "https://github.com/hy916/swiftdl/releases/download/v0.6.3/SwiftDL_0.6.3_x64-setup.exe".into(),
             digest: Some(format!("sha256:{hex}")),
             size: 31_000_000,
         };
         let up = super::to_update(
             "v0.6.3",
-            "https://github.com/harshsinghsv/swiftdl/releases/tag/v0.6.3",
+            "https://github.com/hy916/swiftdl/releases/tag/v0.6.3",
             Some(asset),
         );
         assert_eq!(up.version, "0.6.3");
@@ -602,14 +611,14 @@ mod tests {
         // version and page come through everywhere.
         let rel = serde_json::json!({
             "tag_name": "v99.0.0",
-            "html_url": "https://github.com/harshsinghsv/swiftdl/releases/tag/v99.0.0",
-            "assets": [{ "name": "SwiftDL_99.0.0_x64-setup.exe", "browser_download_url": "https://github.com/harshsinghsv/swiftdl/releases/download/v99.0.0/SwiftDL_99.0.0_x64-setup.exe", "digest": format!("sha256:{}", "ab".repeat(32)), "size": 31_000_000u64 }]
+            "html_url": "https://github.com/hy916/swiftdl/releases/tag/v99.0.0",
+            "assets": [{ "name": "SwiftDL_99.0.0_x64-setup.exe", "browser_download_url": "https://github.com/hy916/swiftdl/releases/download/v99.0.0/SwiftDL_99.0.0_x64-setup.exe", "digest": format!("sha256:{}", "ab".repeat(32)), "size": 31_000_000u64 }]
         });
         let up = from_release(&rel).expect("a newer release maps to an update");
         assert_eq!(up.version, "99.0.0");
         assert_eq!(
             up.page,
-            "https://github.com/harshsinghsv/swiftdl/releases/tag/v99.0.0"
+            "https://github.com/hy916/swiftdl/releases/tag/v99.0.0"
         );
         assert_eq!(up.can_install, cfg!(windows));
         // An old version, a draft or a prerelease is not an update at all.
@@ -628,7 +637,7 @@ mod tests {
         let asset = |digest: Option<&str>| {
             Asset {
             name: "SwiftDL_9_x64-setup.exe".into(),
-            url: "https://github.com/harshsinghsv/swiftdl/releases/download/v9/SwiftDL_9_x64-setup.exe".into(),
+            url: "https://github.com/hy916/swiftdl/releases/download/v9/SwiftDL_9_x64-setup.exe".into(),
             digest: digest.map(str::to_string),
             size: 100,
         }
