@@ -55,6 +55,8 @@ export interface Settings {
   showProgressWindow: boolean;
   closeToTray: boolean;
   theme: "system" | "light" | "dark" | string;
+  /** The interface language: "system" follows the system's, or "en"/"zh". */
+  language: "system" | "en" | "zh" | string;
   seedUntil: "stop" | "1" | "2" | "forever" | string;
   /** Once all downloads finish: "nothing", "close", "sleep" or "shutdown". */
   whenDone: string;
@@ -155,6 +157,8 @@ export interface Commands {
   open_folder: [{ id: number }, void];
   set_settings: [{ settings: Settings }, void];
   set_zoom: [{ percent: number }, void];
+  /** Tells the backend which language to write the tray menu and notifications in. */
+  set_ui_language: [{ language: string }, void];
   phone_link: [void, PhoneLink];
   connect_phone: [void, PhoneLink];
   restart_app: [void, void];

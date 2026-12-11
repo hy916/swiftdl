@@ -51,30 +51,42 @@ fn bring_to_front(w: &WebviewWindow) {
             return;
         }
     }
-    let w = w.clone();
+    // Drop the "always on top" flag a moment later: the window has come
+    // forward, and from then on behaves like any other. The waiting happens on
+    // a worker, but the window itself is only touched on the main thread —
+    // AppKit is not thread-safe, and these two calls used to run straight from
+    // the worker while the main thread was busy handing the new page its files.
+    let (app, w) = (w.app_handle().clone(), w.clone());
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(600));
-        let _ = w.set_focus();
-        let _ = w.set_always_on_top(false);
+        let _ = app.run_on_main_thread(move || {
+            let _ = w.set_focus();
+            let _ = w.set_always_on_top(false);
+        });
     });
 }
 
 /// Opens `download.html?{query}` in a window called `label`, or brings an
 /// existing one forward.
 ///
-/// The window is built on its own thread. Building one on the main thread,
-/// which is where synchronous commands run, deadlocks WebView2 on Windows:
-/// pasting a YouTube link froze the whole app (#4).
+/// Where the window is built matters. On Windows building it on the main
+/// thread — which is where synchronous commands run — deadlocks WebView2:
+/// pasting a YouTube link froze the whole app (#4). On macOS it is the other
+/// way round: a window built on a background thread, while the main thread is
+/// busy handing the new page its files, deadlocked the two against each other
+/// (main thread waiting for a lock the builder held, the builder waiting for
+/// the main thread; the system wrote a hang report lasting over an hour).
+/// macOS therefore builds it on the main thread.
 pub fn open(app: &AppHandle, label: &str, query: &str, title: &str) -> tauri::Result<()> {
-    if let Some(w) = app.get_webview_window(label) {
-        bring_to_front(&w);
-        return Ok(());
-    }
-    let (app, label, query, title) = (app.clone(), label.to_string(), query.to_string(), title.to_string());
-    std::thread::spawn(move || {
+    let (inner, label, query, title) = (app.clone(), label.to_string(), query.to_string(), title.to_string());
+    let build = move || {
+        if let Some(w) = inner.get_webview_window(&label) {
+            bring_to_front(&w);
+            return;
+        }
         // Transparent and frameless: the page draws the whole window (rounded
         // card and shadow), so no native frame, border or unpainted edge shows.
-        let built = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(format!("download.html?{query}").into()))
+        let built = WebviewWindowBuilder::new(&inner, &label, WebviewUrl::App(format!("download.html?{query}").into()))
             .title(&title)
             // Tall enough for the New download window with every row (it has
             // grown since 0.4.0); the page then shrinks it to what it shows.
@@ -89,9 +101,16 @@ pub fn open(app: &AppHandle, label: &str, query: &str, title: &str) -> tauri::Re
             .always_on_top(true)
             .build();
         match built {
-            Ok(w) => bring_to_front(&w),
+            Ok(w) => {
+                crate::log::line(&format!("opened window {label}"));
+                bring_to_front(&w);
+            }
             Err(e) => crate::log::line(&format!("could not open window {label}: {e:#}")),
         }
-    });
+    };
+    #[cfg(target_os = "macos")]
+    app.run_on_main_thread(build)?;
+    #[cfg(not(target_os = "macos"))]
+    std::thread::spawn(build);
     Ok(())
 }

@@ -8,6 +8,7 @@ import "./download.css";
 import { invoke, listen, currentWindow, LogicalSize, $ } from "./api";
 import type { Item, Incoming, Header, MediaInfo, TorrentInfo, AddRequest, ProbeInfo, Settings, Quality } from "./api";
 import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, segBar } from "./util";
+import { t, setLang, effectiveLang } from "./i18n";
 
 const win = currentWindow();
 
@@ -32,7 +33,7 @@ const fit = () => {
 new ResizeObserver(fit).observe($("root"));
 // Again once the page and fonts have settled; some screens report their size late.
 window.addEventListener("load", () => [100, 400, 1200].forEach((t) => setTimeout(fit, t)));
-const setTitle = (t: string) => { $("w-title").textContent = t; document.title = t; win?.setTitle(t); };
+const setTitle = (title: string) => { $("w-title").textContent = title; document.title = title; win?.setTitle(title); };
 
 $("w-min").onclick = () => win?.minimize();
 $("w-close").onclick = () => (win ? win.close() : window.close());
@@ -56,7 +57,7 @@ async function addDownload(req: AddRequest): Promise<number | null> {
 
 // ---------- New download (caught from the browser) ----------
 async function confirmView(token: number) {
-  setTitle("New download");
+  setTitle(t("New download"));
   const inc = await invoke("confirm_info", { token });
   if (!inc) { view.innerHTML = `<p class="muted">This download is no longer available.</p>`; return; }
   const { settings } = await invoke("get_state");
@@ -74,7 +75,7 @@ async function confirmView(token: number) {
     <div class="kv">
       <span class="k">Address</span><span class="v"><span title="${esc(inc.url)}">${esc(inc.url)}</span></span>
       <span class="k">Size</span><span class="v" id="c-size"><span class="spinner"></span><span class="muted">Checking…</span></span>
-      <span class="k">Category</span><span class="v"><select id="c-cat">${Object.keys(CATS).map((c) => `<option>${c}</option>`).join("")}</select></span>
+      <span class="k">Category</span><span class="v"><select id="c-cat">${Object.keys(CATS).map((c) => `<option value="${c}">${t(c)}</option>`).join("")}</select></span>
       <span class="k">Save to</span><span class="v"><span class="path" id="c-dir" title=""></span><button class="btn sm" id="c-browse">Change</button></span>
       <span class="k">Mirrors</span><span class="v"><input id="c-mirrors" spellcheck="false" title="Other addresses of the same file. The parts are shared between all of them, and a failing one is skipped." placeholder="Optional: other links to the same file"></span>
       <span class="k">SHA-256</span><span class="v"><input id="c-sum" spellcheck="false" placeholder="Optional: paste it to check the file"></span>
@@ -335,21 +336,21 @@ function render() {
     done: ["Completed", "var(--green)"],
     error: [it.error || "Failed", "var(--red)"],
   }[state];
-  setTitle(state === "done" ? "Download complete" : state === "error" ? "Download failed" : `${Math.floor(pct)}% · ${it.filename}`);
+  setTitle(state === "done" ? t("Download complete") : state === "error" ? t("Download failed") : `${Math.floor(pct)}% · ${it.filename}`);
   $("p-sub").innerHTML = `<span class="st ${state === "error" ? "err" : ""}" title="${esc(status[0])}">${esc(status[0])}</span><span class="from">from ${esc(host(it.url))}</span>`;
   $("p-pct").textContent = it.size || state === "done" ? `${Math.floor(pct)}%` : "";
   // Still preparing (fetching the video tools): no numbers to show yet.
   const preparing = state === "run" && !!it.note && !it.downloaded;
   $("p-left").textContent = preparing ? "" : state === "done" ? bytes(it.size) : it.size ? `${bytes(it.downloaded)} of ${bytes(it.size)}` : bytes(it.downloaded);
-  const conns = it.connections ? `${it.connections} connection${it.connections === 1 ? "" : "s"}` : "";
-  $("p-right").textContent = state === "run" && !finishing && !preparing ? [speed(it.speed), `${dur(eta)} left`, conns].filter(Boolean).join("   ·   ")
-    : state === "done" ? `Finished ${whenFull(it.completedAt)}` : "";
+  const conns = it.connections ? t(it.connections === 1 ? "{n} connection" : "{n} connections", { n: it.connections }) : "";
+  $("p-right").textContent = state === "run" && !finishing && !preparing ? [speed(it.speed), t("{v} left", { v: dur(eta) }), conns].filter(Boolean).join("   ·   ")
+    : state === "done" ? t("Finished {t}", { t: whenFull(it.completedAt) }) : "";
   const bar = $("p-bar");
   bar.className = `segbar ${state} ${!it.size && state === "run" ? "indet" : ""}`;
   segBar(bar, null, undefined, pct);
   const row = (k: string, v: string, cls = "") => `<span class="k">${k}</span><span class="v"><span class="${cls}" title="${esc(v)}">${esc(v)}</span></span>`;
   const kv = row("Location", dir, "path") +
-    (state === "done" ? "" : torrent ? row("Files", it.torrentFiles!.length ? `${it.torrentFiles!.length} selected` : "All") : media ? row("Quality", qualityLabel(it.format)) : row("Resume", it.resumable ? "Supported" : "Not supported by this server")) +
+    (state === "done" ? "" : torrent ? row("Files", it.torrentFiles!.length ? `${it.torrentFiles!.length} selected` : "All") : media ? row("Quality", qualityLabel(it.format)) : row(t("Resume", undefined, "kv"), it.resumable ? "Supported" : "Not supported by this server")) +
     row("Address", it.url);
   if ($("p-kv").innerHTML !== kv) $("p-kv").innerHTML = kv;
 
@@ -392,12 +393,19 @@ view.addEventListener("click", async (e) => {
   }
 });
 
-// Theme: the saved choice, and any change made in Settings while open.
-invoke("get_state").then((s) => window.setTheme(s.settings.theme)).catch(() => {});
+// Theme and language first, so the window is drawn in the right one from the
+// start (a title is set once, and the head is out of the observer's reach).
+invoke("get_state")
+  .then((s) => {
+    setLang(effectiveLang(s.settings.language));
+    window.setTheme(s.settings.theme);
+  })
+  .catch(() => {})
+  .finally(() => {
+    if (params.has("confirm")) confirmView(Number(params.get("confirm")));
+    else if (params.has("id")) progressView(Number(params.get("id")));
+  });
 listen("settings", (e) => window.setTheme(e.payload.theme));
-
-if (params.has("confirm")) confirmView(Number(params.get("confirm")));
-else if (params.has("id")) progressView(Number(params.get("id")));
 
 // The system dropdown is a plain white list on Windows. This keeps the
 // <select> as the value holder but shows the choices in the app's own menu.

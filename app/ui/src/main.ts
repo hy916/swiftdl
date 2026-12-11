@@ -6,9 +6,20 @@ import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
 import { icon, CATS, catOf, parts, bytes, speed, dur, when, esc, host, segBar, defaultCategories, isAbsolute } from "./util";
 import type { Category } from "./util";
+import { t, setLang, effectiveLang, currentLang } from "./i18n";
 
 const appWindow = currentWindow();
 const target = (e: Event) => e.target as HTMLElement;
+
+// Rebuilding a subtree replaces the buttons under the pointer, so a part is
+// only written when its markup changed. What was written is remembered rather
+// than read back: a translated page's innerHTML no longer matches the markup
+// it came from.
+function setHtml(el: HTMLElement, html: string) {
+  if (el.dataset.html === html) return;
+  el.dataset.html = html;
+  el.innerHTML = html;
+}
 
 const hydrate = () => document.querySelectorAll<HTMLElement>("i[data-icon]").forEach((el) => {
   const tpl = document.createElement("template");
@@ -153,7 +164,7 @@ function renderNav() {
   if (failed || state.view === "failed") html += item("failed", "Failed", icon("alert"), failed);
   html += `<button class="nav-sec ${state.typesOpen ? "" : "closed"}" data-toggle="types">Types ${icon("chevDown")}</button>`;
   if (state.typesOpen) for (const name of Object.keys(CATS)) html += item(name, name, typeIcon(name), count((i) => i.category === name));
-  if ($("nav").innerHTML !== html) $("nav").innerHTML = html;
+  setHtml($("nav"), html);
 
   const active = state.items.filter((i) => i.status === "downloading");
   const queued = state.items.filter((i) => i.status === "queued").length;
@@ -217,7 +228,7 @@ function renderList() {
     if (!h) { h = document.createElement("div"); h.className = "ghead"; headEls.set(g.s, h); }
     const right = g.s === "downloading" ? speed(g.items.reduce((s, i) => s + (i.speed || 0), 0)) : g.s === "completed" ? bytes(g.items.reduce((s, i) => s + (i.size || 0), 0)) : "";
     const html = `${statusIcon({ status: g.s, size: 4, downloaded: 3 })}<span>${g.title}</span><span class="gc">${g.items.length}</span><span class="gr">${right}</span>${g.s === "completed" ? `<button type="button" class="gclear" data-clear title="Remove finished downloads from the list (the files stay)">Clear</button>` : ""}`;
-    if (h.innerHTML !== html) h.innerHTML = html;
+    setHtml(h, html);
     nodes.push(h);
     for (const it of g.items) {
       let el = rowEls.get(it.id);
@@ -261,7 +272,7 @@ function renderInspector() {
   }
   const finishing = dl && !!it.size && it.downloaded >= it.size;
   const meta = `<span class="st-${it.status}">${finishing ? "Finishing…" : STATUS[it.status]}</span><span class="trunc">from ${esc(host(it.url))}</span>`;
-  if ($("ins-chips").innerHTML !== meta) $("ins-chips").innerHTML = meta;
+  setHtml($("ins-chips"), meta);
 
   $("ins-pct").textContent = it.size ? `${Math.floor(pct(it))}%` : "";
   const bar = $("ins-bar");
@@ -273,7 +284,7 @@ function renderInspector() {
     : row("Downloaded", it.size ? `${bytes(it.downloaded)} of ${bytes(it.size)}` : bytes(it.downloaded)) +
       (dl && !finishing ? row("Speed", speed(it.speed)) + row("Time left", dur(eta(it))) : "") +
       (dl && it.connections ? row("Connections", String(it.connections)) : "");
-  if ($("ins-stats").innerHTML !== stats) $("ins-stats").innerHTML = stats;
+  setHtml($("ins-stats"), stats);
 
   const hist = state.speedHist.get(it.id) || [];
   $("ins-graph-sec").hidden = !hist.some((v: number) => v > 0);
@@ -287,14 +298,14 @@ function renderInspector() {
     <dt>Resumable</dt><dd><span>${it.resumable ? "Yes" : "No, the server doesn't support it"}</span></dd>
     <dt>Added</dt><dd><span>${new Date(it.addedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span></dd>
     ${it.error ? `<dt>Error</dt><dd><span style="color:var(--red)" title="${esc(it.error)}">${esc(it.error)}</span></dd>` : ""}`;
-  if ($("ins-props").innerHTML !== props) $("ins-props").innerHTML = props;
+  setHtml($("ins-props"), props);
 
   const primary = it.status === "completed" ? `<button class="btn primary" data-ins="open">Open</button>`
     : it.status === "error" ? `<button class="btn" data-ins="browser" title="Open the link in your browser, which downloads it with your own session">Download in browser</button><button class="btn primary" data-ins="resume">Retry</button>`
     : isActive(it) ? `<button class="btn" data-ins="pause">Pause</button>`
     : `<button class="btn primary" data-ins="resume">Resume</button>`;
   const foot = `<button class="btn" data-ins="folder">Show in folder</button>${primary}<button class="btn icon" data-ins="more" title="More">${icon("more")}</button>`;
-  if ($("ins-foot").innerHTML !== foot) $("ins-foot").innerHTML = foot;
+  setHtml($("ins-foot"), foot);
 }
 
 // ---------- browser integration ----------
@@ -346,9 +357,12 @@ async function openExtensionGuide(browserId?: string) {
   $("ext-path").textContent = path;
   $("ext-path").title = path;
   const b = installedBrowsers().find((x) => x.id === browserId);
+  const page = `<code>${EXT_PAGE[browserId || ""] || "chrome://extensions"}</code>`;
   $("ext-step1").innerHTML = ff
-    ? "Firefox: open <code>about:debugging</code>, choose This Firefox, then Load Temporary Add-on and pick <code>manifest.json</code> in the folder below"
-    : `Type <code>${EXT_PAGE[browserId || ""] || "chrome://extensions"}</code> in the address bar${b ? `, or open it in ${b.name}:` : ""}`;
+    ? t("Firefox: open <code>about:debugging</code>, choose This Firefox, then Load Temporary Add-on and pick <code>manifest.json</code> in the folder below")
+    : b
+      ? t("Type {page} in the address bar, or open it in {browser}:", { page, browser: b.name })
+      : t("Type {page} in the address bar", { page });
   const choices = b ? [b] : installedBrowsers().filter((x) => x.id !== "firefox");
   $("ext-browsers").innerHTML = choices.map((x) => `<button type="button" class="btn sm" data-open-ext="${x.id}"><img class="blogo sm" src="browsers/${x.id}.svg" alt="">Open in ${x.name}</button>`).join("");
   $("ext-wait").textContent = "Waiting for the extension to connect…";
@@ -987,6 +1001,14 @@ function nextPending() {
 // The whole page is zoomed by the app: CSS zoom made the layout taller than the
 // window, cutting off its bottom when maximized (#29).
 const applyScale = (pct?: number) => { invoke("set_zoom", { percent: pct && pct >= 80 && pct <= 160 ? pct : 100 }).catch(() => {}); };
+// Language: "system" follows the system's, otherwise "en" or "zh". A change
+// reloads the window, since translated text can't be translated back.
+let setLanguage = "system";
+function renderLanguage() { $("set-language").querySelectorAll<HTMLElement>("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === setLanguage)); }
+$("set-language").addEventListener("click", (e) => {
+  const b = target(e).closest<HTMLElement>("[data-v]");
+  if (b) { setLanguage = b.dataset.v!; renderLanguage(); }
+});
 let setScale = 100, setDebridProvider = "realdebrid", setVideoDef = "ask", setSponsor = "off";
 function renderSponsor() { $("set-sponsor").querySelectorAll<HTMLElement>("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === setSponsor)); }
 $("set-sponsor").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-v]"); if (b) { setSponsor = b.dataset.v!; renderSponsor(); } });
@@ -1045,6 +1067,8 @@ function openSettings(tab = "general") {
   const s = settings();
   setThemeChoice = s.theme || "system";
   renderThemeChoice();
+  setLanguage = s.language || "system";
+  renderLanguage();
   setSeed = s.seedUntil || "stop";
   renderSeed();
   setWhenDone = s.whenDone || "nothing";
@@ -1295,6 +1319,7 @@ $("form-settings").addEventListener("submit", async (e) => {
     closeToTray: $("set-tray").checked,
     onboardingDismissed: settings().onboardingDismissed,
     theme: setThemeChoice,
+    language: setLanguage,
     seedUntil: setSeed,
     whenDone: setWhenDone,
     startAt: setStartAt,
@@ -1302,6 +1327,8 @@ $("form-settings").addEventListener("submit", async (e) => {
     dailyEnd: $("set-daily-end").value,
   });
   $("dlg-settings").close();
+  // A new language only takes effect on a fresh page.
+  if (effectiveLang(setLanguage) !== currentLang()) { location.reload(); return; }
   toast("Settings saved", "ok");
 });
 
@@ -1357,6 +1384,9 @@ async function boot() {
   hydrate();
   const s = await invoke("get_state");
   state.settings = s.settings;
+  setLang(effectiveLang(s.settings.language));
+  // The tray menu and notifications are the backend's to write.
+  invoke("set_ui_language", { language: effectiveLang(s.settings.language) }).catch(() => {});
   window.setTheme(s.settings.theme);
   applyScale(s.settings.uiScale);
   state.pending = s.pending;

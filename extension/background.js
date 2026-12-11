@@ -10,6 +10,10 @@
 const HOST = "com.swiftdl.host";
 const DEFAULTS = { enabled: true, minSizeKB: 0, disabledSites: [] };
 
+// Wording lives in _locales: the browser's own language picks the file, so a
+// Chinese system gets Chinese and every other system keeps the English.
+const t = (key, ...args) => chrome.i18n.getMessage(key, args.length ? args.map(String) : undefined) || key;
+
 const getSettings = () => chrome.storage.sync.get(DEFAULTS);
 const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
@@ -418,8 +422,8 @@ chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(key(t
 
 function createMenus() {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "swiftdl-link", title: "Download with SwiftDL", contexts: ["link"] });
-    chrome.contextMenus.create({ id: "swiftdl-media", title: "Download with SwiftDL", contexts: ["video", "audio", "image"] });
+    chrome.contextMenus.create({ id: "swiftdl-link", title: t("downloadWith"), contexts: ["link"] });
+    chrome.contextMenus.create({ id: "swiftdl-media", title: t("downloadWith"), contexts: ["video", "audio", "image"] });
   });
 }
 chrome.runtime.onInstalled.addListener(() => { createMenus(); ping(); });
@@ -488,6 +492,10 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         return { disabled: next.includes(host) };
       }
     }
-  })().then(respond);
+  })().then(respond, (e) => {
+    // Always answer: a page button whose message is never replied to keeps
+    // saying "Sending…" for as long as the tab stays open.
+    respond({ ok: false, error: String(e?.message || e) });
+  });
   return true; // async response
 });

@@ -162,6 +162,15 @@ pub fn set_settings(m: Mgr, settings: Settings) {
     m.set_settings(settings);
 }
 
+/// The language the interface settled on ("en" or "zh"), so the tray menu and
+/// notifications match it. "system" is the interface's to resolve, since it
+/// knows the webview's locale.
+#[tauri::command]
+pub fn set_ui_language(m: Mgr, language: String) {
+    crate::i18n::set(crate::i18n::from_code(&language));
+    crate::refresh_tray(m.app_handle());
+}
+
 /// Interface size (#29). Zooming the whole page, rather than with CSS zoom,
 /// keeps the layout inside the window at any size.
 #[tauri::command]
