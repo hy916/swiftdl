@@ -4,10 +4,11 @@
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
-import { icon, CATS, catOf, catDir, parts, bytes, speed, dur, when, esc, host, segBar, defaultCategories, isAbsolute } from "./util";
+import { icon, CATS, catOf, catDir, parts, bytes, speed, dur, when, esc, host, segBar, defaultCategories, isAbsolute, isMac } from "./util";
 import type { Category } from "./util";
 import { t, setLang, effectiveLang, currentLang } from "./i18n";
 
+if (isMac) document.documentElement.classList.add("mac");
 const appWindow = currentWindow();
 const target = (e: Event) => e.target as HTMLElement;
 

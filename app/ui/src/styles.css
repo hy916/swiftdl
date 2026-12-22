@@ -168,6 +168,26 @@ kbd {
 .win-ctrls button.close:hover { background: #e5484d; color: #fff; }
 .win-ctrls svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; }
 
+/* macOS: the window buttons become the traffic lights at the top left, and
+   the sidebar's first row moves down to make room for them. */
+html.mac .side-top { height: 82px; padding-top: 30px; }
+html.mac .win-ctrls {
+  position: fixed; left: 14px; top: 15px; z-index: 60;
+  margin: 0; padding: 0; border: 0; gap: 8px;
+}
+html.mac .win-ctrls button {
+  width: 12px; height: 12px; border-radius: 50%;
+  color: rgba(0, 0, 0, .5); background: var(--wc, #8e8e93);
+}
+html.mac .win-ctrls button:hover,
+html.mac .win-ctrls button.close:hover { background: var(--wc, #8e8e93); color: rgba(0, 0, 0, .5); }
+html.mac #w-close { --wc: #ff5f57; order: 1; }
+html.mac #w-min { --wc: #febc2e; order: 2; }
+html.mac #w-max { --wc: #28c840; order: 3; }
+html.mac .win-ctrls svg { width: 7px; height: 7px; stroke-width: 1.6; opacity: 0; }
+html.mac .win-ctrls button:hover svg { opacity: 1; }
+html.mac .win-ctrls button:active { filter: brightness(.85); }
+
 .body { flex: 1; min-height: 0; display: flex; }
 .list { flex: 1; min-width: 0; overflow-y: auto; position: relative; container-type: inline-size; }
 @container (max-width: 760px) { .r-meta .m-size, .r-meta .cat { display: none; } }

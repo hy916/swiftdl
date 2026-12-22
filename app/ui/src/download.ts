@@ -7,9 +7,10 @@ import "./styles.css";
 import "./download.css";
 import { invoke, listen, currentWindow, LogicalSize, $ } from "./api";
 import type { Item, Incoming, Header, MediaInfo, TorrentInfo, AddRequest, ProbeInfo, Settings, Quality } from "./api";
-import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, segBar } from "./util";
+import { icon, CATS, catOf, catDir, bytes, speed, dur, when, esc, host, catInfo, segBar, isMac } from "./util";
 import { t, setLang, effectiveLang } from "./i18n";
 
+if (isMac) document.documentElement.classList.add("mac");
 const win = currentWindow();
 
 const glyph = (cat: string, _name = "") => `<span class="glyph">${icon(catInfo(cat).icon)}</span>`;
